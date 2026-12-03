@@ -1,0 +1,2 @@
+health_services: [netbox, netbox-rq]
+health_ports: [80]

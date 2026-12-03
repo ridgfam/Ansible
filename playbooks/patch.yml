@@ -1,0 +1,21 @@
+- name: Patch (no reboot)
+  hosts: "{{ target }}"
+  become: true
+  tasks:
+    - name: Upgrade packages
+      ansible.builtin.apt:
+        update_cache: true
+        update_cache_retries: 3
+        upgrade: 'yes'
+        autoremove: true
+        lock_timeout: 600
+      register: upgrade_result
+
+    - name: Check if a reboot is required
+      ansible.builtin.stat:
+        path: /var/run/reboot-required
+      register: rr
+
+    - name: Report
+      ansible.builtin.debug:
+        msg: "{{ 'REBOOT NEEDED' if rr.stat.exists else 'no reboot needed' }}"

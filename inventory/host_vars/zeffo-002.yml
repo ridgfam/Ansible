@@ -1,0 +1,2 @@
+health_services: [zabbix-server, nginx]
+health_ports: [10051, 80]

@@ -1,0 +1,35 @@
+- name: Reboot hosts that need it, one at a time
+  hosts: "{{ target }}"
+  become: true
+  serial: 1
+  order: inventory
+  max_fail_percentage: 0
+  tasks:
+    - name: Check if a reboot is required
+      ansible.builtin.stat:
+        path: /var/run/reboot-required
+      register: rr
+
+    - ansible.builtin.meta: end_host
+      when: not rr.stat.exists
+
+    - name: Reboot
+      ansible.builtin.reboot:
+        msg: "Reboot by Ansible (updates)"
+        reboot_timeout: 900
+        post_reboot_delay: 30
+
+    - name: Wait for key services
+      ansible.builtin.command: systemctl is-active {{ item }}
+      loop: "{{ health_services | default([]) }}"
+      register: svc
+      until: svc.rc == 0
+      retries: 30
+      delay: 10
+      changed_when: false
+
+    - name: Wait for key ports
+      ansible.builtin.wait_for:
+        port: "{{ item }}"
+        timeout: 600
+      loop: "{{ health_ports | default([]) }}"

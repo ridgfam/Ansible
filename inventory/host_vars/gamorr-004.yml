@@ -1,0 +1,2 @@
+health_services: [gitlab-runsvdir]
+health_ports: [80]
