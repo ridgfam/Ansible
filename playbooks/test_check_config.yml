@@ -1,6 +1,6 @@
 ---
 - name: Test Custom MikroTik Configuration Check Module
-  hosts: '*'
+  hosts: '{{ target }}'
   tasks:
     - name: Check MikroTik Configuration
       script: ~/Ansible/mikrotik/mikrotik_check_config.py

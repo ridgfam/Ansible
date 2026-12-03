@@ -1,4 +1,4 @@
-- hosts: "*"
+- hosts: "{{ target }}"
   roles:
     - role: diodonfrost.p10k
       users:

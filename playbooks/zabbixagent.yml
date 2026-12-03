@@ -1,4 +1,4 @@
-    - hosts: all
+    - hosts: "{{ target }}"
       roles:
         - role: zabbix.zabbix.zabbix_agent
           param_serveractive: 10.5.1.8,hl-rf-zeffo  # address of Zabbix server to connect using active checks;

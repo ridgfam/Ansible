@@ -1,5 +1,5 @@
 - name: Check if restart is required
-  hosts: all
+  hosts: "{{ target }}"
   tasks:
     - name: Check that the reboot-required exists
       stat:

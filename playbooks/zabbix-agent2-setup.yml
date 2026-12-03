@@ -6,7 +6,7 @@
 # 4. Installs the Zabbix agent 2 and its plugins using the 'apt' module.
 # 5. Enables and starts the Zabbix agent 2 service using the 'systemd' module.
 
-- hosts: '<specify host>'
+- hosts: '{{ target }}'
   become: yes
   tasks:
     - name: Download Zabbix release

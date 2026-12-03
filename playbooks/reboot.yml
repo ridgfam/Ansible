@@ -1,4 +1,4 @@
-- hosts: "*"
+- hosts: "{{ target }}"
   become: yes
   tasks:
     - name: Reboot a slow machine that might have lots of updates to apply

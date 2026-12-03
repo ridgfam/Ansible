@@ -1,4 +1,4 @@
-- hosts: "*"
+- hosts: "{{ target }}"
   roles:
     - role: gantsign.oh-my-zsh
       users:

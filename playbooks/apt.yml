@@ -1,4 +1,4 @@
-- hosts: "*" 
+- hosts: "*{{ target }}" 
   become: yes
   tasks:
     - name: apt

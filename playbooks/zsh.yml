@@ -1,5 +1,5 @@
 - name: install latest zsh on all hosts
-  hosts: "*"
+  hosts: "{{ target }}"
   tasks:
     - name: install zsh
       apt:
