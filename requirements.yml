@@ -1,0 +1,8 @@
+---
+roles:
+  - name: gantsign.oh-my-zsh
+collections:
+  - name: community.general
+  - name: ansible.posix
+  - name: ansible.netcommon
+  - name: community.routeros
