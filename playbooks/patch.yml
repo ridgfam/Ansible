@@ -1,4 +1,4 @@
-- name: Patch (no reboot)
+- name: Patch
   hosts: "{{ target }}"
   become: true
   tasks:
