@@ -2,6 +2,14 @@
   hosts: "{{ target }}"
   become: true
   tasks:
+    - name: Check and wait for apt-daily/unattended-upgrades
+      ansible.builtin.command: systemctl show -p ActiveState --value apt-daily.service apt-daily-upgrade.service
+      register: aptjobs
+      until: aptjobs.stdout_lines | select('in', ['activating', 'active', 'deactivating']) | list | length == 0
+      retries: 60
+      delay: 10
+      changed_when: false
+
     - name: Upgrade packages
       ansible.builtin.apt:
         update_cache: true
