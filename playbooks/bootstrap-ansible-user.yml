@@ -1,0 +1,38 @@
+#   ansible-playbook playbooks/bootstrap-ansible-user.yml -e target=<host|group>
+# Revoke on a host:
+#   ansible <host> -b -m ansible.builtin.shell -a 'rm -f /etc/sudoers.d/ansible && userdel -r ansible'
+- name: Create the ansible service account for ansion-101
+  hosts: "{{ target }}"
+  become: true
+  vars:
+    ansion_pubkey: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGNzbADxwMeQckWEbHahVjiirACdwMHyfWnQdyaG2Nye ansible@ansion-101"
+    ansion_from: "10.5.1.25"
+  tasks:
+    - name: sudo is installed
+      ansible.builtin.apt:
+        name: sudo
+        state: present
+
+    - name: ansible user exists (key login only)
+      ansible.builtin.user:
+        name: ansible
+        comment: "Ansible from ansion-101"
+        shell: /bin/bash
+        create_home: true
+        password: "*"
+
+    - name: ansion's key, only usable from ansion-101
+      ansible.posix.authorized_key:
+        user: ansible
+        key: "{{ ansion_pubkey }}"
+        key_options: 'from="{{ ansion_from }}"'
+        exclusive: true
+
+    - name: Passwordless sudo (checked with visudo before it is installed)
+      ansible.builtin.copy:
+        dest: /etc/sudoers.d/ansible
+        owner: root
+        group: root
+        mode: "0440"
+        content: "ansible ALL=(ALL) NOPASSWD: ALL\n"
+        validate: /usr/sbin/visudo -cf %s
