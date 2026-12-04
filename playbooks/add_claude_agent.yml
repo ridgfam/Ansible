@@ -1,0 +1,59 @@
+#   ansible-playbook playbooks/add-claude-agent.yml -e target=<host|group>
+# Revoke on a host:
+#   ansible <host> -b -m ansible.builtin.shell -a 'rm -f /etc/sudoers.d/claude-readonly && userdel -r claude'
+- name: Set up account for claude-agent
+  hosts: "{{ target }}"
+  become: true
+  vars:
+    claude_pubkey: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFK7MCj+Z8aXzKee1DNKsSWGITYx3WC+iHEMRyTkzcJr claude-agent@ct100 vms"
+    claude_from: "10.5.1.253"
+  tasks:
+    - name: install sudo
+      ansible.builtin.apt:
+        name: sudo
+        state: present
+
+    - name: User claude, key login only, log-reading groups only
+      ansible.builtin.user:
+        name: claude
+        comment: "claude-agent (read-only)"
+        shell: /bin/bash
+        create_home: true
+        password: "*"
+        groups: adm,systemd-journal
+        append: false
+
+    - name: Agent key, usable only from claude-agent
+      ansible.posix.authorized_key:
+        user: claude
+        key: "{{ claude_pubkey }}"
+        key_options: 'from="{{ claude_from }}",restrict'
+        exclusive: true
+
+    - name: Read-only sudo list
+      ansible.builtin.copy:
+        dest: /etc/sudoers.d/claude-readonly
+        owner: root
+        group: root
+        mode: "0440"
+        validate: /usr/sbin/visudo -cf %s
+        content: |
+          Defaults:claude !lecture
+          claude ALL=(root) NOPASSWD: /usr/bin/ss -tulpn, /usr/bin/ss -tulpen, /usr/bin/ss -tanp, \
+              /usr/sbin/iptables -S, /usr/sbin/iptables -L -n -v, /usr/sbin/ip6tables -S, \
+              /usr/sbin/nft list ruleset, \
+              /usr/sbin/ufw status, /usr/sbin/ufw status verbose, /usr/sbin/ufw status numbered
+          claude ALL=(root) NOPASSWD: NOEXEC: /usr/bin/lsof *
+          claude ALL=(root) NOPASSWD: /usr/sbin/sshd -T, /usr/bin/dmesg -T, /usr/bin/dmesg -T --level=emerg\,alert\,crit\,err\,warn, \
+              /usr/sbin/needrestart -b -r l
+          claude ALL=(root) NOPASSWD: NOEXEC: /usr/bin/du *
+
+    - name: Check sshd for AllowUsers/AllowGroups rules that would block claude
+      ansible.builtin.shell: sshd -T | grep -Ei '^(allowusers|allowgroups|denyusers|denygroups) ' || true
+      register: sshd_rules
+      changed_when: false
+
+    - name: Warn if sshd has Allow/Deny rules
+      ansible.builtin.debug:
+        msg: "WARNING: sshd has {{ sshd_rules.stdout_lines }}; claude may need adding"
+      when: sshd_rules.stdout | length > 0
